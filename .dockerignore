@@ -1,0 +1,17 @@
+frontend/
+cli/
+**/__pycache__/
+**/*.py[cod]
+backend/.venv/
+backend/data/
+.venv/
+venv/
+node_modules/
+.next/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+.git/
+*.log
