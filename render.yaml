@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: vibeguard-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: VIBEGUARD_DB
+        value: /data/vibeguard.db
+      - key: FRONTEND_ORIGINS
+        sync: false
+      - key: SCANNER_ALLOW_PRIVATE_TARGETS
+        value: "0"
+      - key: VIBEGUARD_FREE_SCANS_PER_DAY
+        value: "10"
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: VIBEGUARD_CHECKOUT_PRO
+        sync: false
+      - key: VIBEGUARD_CHECKOUT_TEAM
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+    disk:
+      name: vibeguard-data
+      mountPath: /data
+      sizeGB: 1

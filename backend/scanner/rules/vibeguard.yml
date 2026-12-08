@@ -1,0 +1,330 @@
+rules:
+  - id: vibeguard-sqli-string-interpolation-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL is assembled with template interpolation or concatenation.
+    patterns:
+      - pattern-regex: >-
+          (?i)\b(select\s+.*\s+from|insert\s+into|update\s+\w+\s+set|delete\s+from)\b[^\n]*(?:\$\{|["']\s*\+)
+    metadata:
+      vibeguard:
+        rule_id: SG-SQLI
+        title: SQL built by string interpolation
+        severity: high
+        category: SQL injection
+        cwe: CWE-89
+        owasp: A03:2021
+        explanation: >-
+          The query text is assembled from variables instead of bound parameters. An attacker
+          who controls any interpolated value can change the SQL statement itself.
+        remediation: >-
+          Use parameter placeholders ($1, ?, %s) with the driver's bind arguments, or use
+          your ORM's query builder.
+
+  - id: vibeguard-sqli-string-interpolation-python
+    languages: [python]
+    severity: ERROR
+    message: SQL is assembled with an f-string, format(), or percent formatting.
+    patterns:
+      - pattern-regex: >-
+          (?i)\b(select\s+.*\s+from|insert\s+into|update\s+\w+\s+set|delete\s+from)\b[^\n]*(?:f["']|\.format\(|%\s*[\(\w])
+    metadata:
+      vibeguard:
+        rule_id: SG-SQLI-PY
+        title: SQL built by string formatting
+        severity: high
+        category: SQL injection
+        cwe: CWE-89
+        owasp: A03:2021
+        explanation: >-
+          The SQL statement is formatted with Python string operations. User-controlled
+          values can rewrite the query.
+        remediation: >-
+          Pass parameters separately, for example cursor.execute("SELECT ... WHERE id = %s",
+          (user_id,)).
+
+  - id: vibeguard-xss-dangerously-set-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Raw HTML is injected into React with dangerouslySetInnerHTML.
+    patterns:
+      - pattern: '<$EL dangerouslySetInnerHTML={{__html: $HTML}} />'
+    metadata:
+      vibeguard:
+        rule_id: SG-XSS-RAW-HTML
+        title: Raw HTML injected with dangerouslySetInnerHTML
+        severity: high
+        category: Cross-site scripting
+        cwe: CWE-79
+        owasp: A03:2021
+        explanation: >-
+          React is told to insert an HTML string. If any part of it is user, API, or model
+          controlled, injected markup or scripts run in the visitor's browser.
+        remediation: >-
+          Render the value as text, or sanitize it with a maintained sanitizer such as
+          DOMPurify before passing it to dangerouslySetInnerHTML.
+
+  - id: vibeguard-xss-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Element.innerHTML is assigned a non-literal value.
+    patterns:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern-not: $EL.innerHTML = "..."
+    metadata:
+      vibeguard:
+        rule_id: SG-XSS-INNERHTML
+        title: Raw HTML assigned through innerHTML
+        severity: medium
+        category: Cross-site scripting
+        cwe: CWE-79
+        owasp: A03:2021
+        explanation: >-
+          Assigning strings to innerHTML parses them as HTML. Untrusted values can inject
+          script or markup.
+        remediation: >-
+          Use textContent for text, or sanitize the HTML with DOMPurify before assignment.
+
+  - id: vibeguard-xss-document-write
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: document.write() can inject attacker-controlled markup.
+    patterns:
+      - pattern-either:
+          - pattern: document.write(...)
+          - pattern: document.writeln(...)
+    metadata:
+      vibeguard:
+        rule_id: SG-XSS-DOCUMENT-WRITE
+        title: HTML written with document.write
+        severity: medium
+        category: Cross-site scripting
+        cwe: CWE-79
+        owasp: A03:2021
+        explanation: >-
+          document.write parses its argument as HTML. Any untrusted fragment becomes part of
+          the page.
+        remediation: >-
+          Build DOM nodes and set textContent, or sanitize the input first.
+
+  - id: vibeguard-code-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Dynamic code execution through eval or new Function.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    metadata:
+      vibeguard:
+        rule_id: SG-EVAL
+        title: Dynamic code execution
+        severity: high
+        category: Code injection
+        cwe: CWE-95
+        owasp: A03:2021
+        explanation: >-
+          eval and new Function run strings as code with the application's privileges. If the
+          string can be influenced, it becomes remote code execution.
+        remediation: >-
+          Replace dynamic execution with a fixed dispatch table or a parser for the data
+          format you actually need.
+
+  - id: vibeguard-command-injection-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Shell command is built with interpolated input.
+    patterns:
+      - pattern-regex: >-
+          \b(exec|execSync|spawn|spawnSync)\s*\(\s*[`"'][^`"']*\$\{
+    metadata:
+      vibeguard:
+        rule_id: SG-CMD-INJECTION
+        title: Shell command built from interpolated input
+        severity: high
+        category: Command injection
+        cwe: CWE-78
+        owasp: A03:2021
+        explanation: >-
+          A child process is launched with a command string that includes interpolated
+          values. Shell metacharacters can append or replace commands.
+        remediation: >-
+          Use execFile/spawn with an argument array and shell:false, validate the input
+          against an allow-list, and avoid invoking a shell.
+
+  - id: vibeguard-command-injection-python
+    languages: [python]
+    severity: ERROR
+    message: Shell command is built with formatting or runs with shell=True.
+    patterns:
+      - pattern-regex: >-
+          (\bos\.(system|popen)\s*\([^)]*[f`]|\bsubprocess\.\w+\([^)]*shell\s*=\s*True)
+    metadata:
+      vibeguard:
+        rule_id: SG-CMD-INJECTION-PY
+        title: Shell command built from input
+        severity: high
+        category: Command injection
+        cwe: CWE-78
+        owasp: A03:2021
+        explanation: >-
+          The subprocess runs through a shell or interpolates input into the command line.
+          An attacker can append extra commands.
+        remediation: >-
+          Pass an argument list with shell=False and validate values against an allow-list.
+
+  - id: vibeguard-ssrf-user-controlled-fetch
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Server-side request uses a URL taken directly from the request.
+    patterns:
+      - pattern-either:
+          - pattern: fetch($URL)
+          - pattern: axios.get($URL)
+          - pattern: axios.post($URL, ...)
+          - pattern: axios($URL)
+      - metavariable-pattern:
+          metavariable: $URL
+          patterns:
+            - pattern-either:
+                - pattern: req.query.$FIELD
+                - pattern: req.body.$FIELD
+                - pattern: req.params.$FIELD
+                - pattern: request.nextUrl.searchParams.get(...)
+    metadata:
+      vibeguard:
+        rule_id: SG-SSRF
+        title: Server-side request forgery (SSRF)
+        severity: high
+        category: Server-side request forgery
+        cwe: CWE-918
+        owasp: A10:2021
+        explanation: >-
+          The server fetches a URL supplied by the caller. Attackers can point it at internal
+          services, cloud metadata endpoints, or localhost to reach systems you never exposed.
+        remediation: >-
+          Validate the URL against an allow-list of hosts and schemes, resolve DNS and reject
+          private, loopback, and link-local addresses, and disable redirects to unchecked hosts.
+
+  - id: vibeguard-tls-verify-disabled-python
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate verification is disabled.
+    patterns:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+    metadata:
+      vibeguard:
+        rule_id: SG-TLS-VERIFY
+        title: TLS certificate verification disabled
+        severity: medium
+        category: Transport security
+        cwe: CWE-295
+        owasp: A02:2021
+        explanation: >-
+          With verification off, any server can impersonate the real endpoint and read or
+          modify the traffic.
+        remediation: >-
+          Remove verify=False and fix the certificate chain or the local trust store.
+
+  - id: vibeguard-tls-verify-disabled-node
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: TLS certificate verification is disabled in an HTTP client.
+    patterns:
+      - pattern-regex: rejectUnauthorized\s*:\s*false
+    metadata:
+      vibeguard:
+        rule_id: SG-TLS-VERIFY-NODE
+        title: TLS certificate verification disabled
+        severity: medium
+        category: Transport security
+        cwe: CWE-295
+        owasp: A02:2021
+        explanation: >-
+          rejectUnauthorized: false accepts any certificate, so interception and spoofing
+          become possible.
+        remediation: >-
+          Remove rejectUnauthorized: false and trust the correct CA instead.
+
+  - id: vibeguard-secret-github-token
+    languages: [generic]
+    severity: ERROR
+    message: GitHub token committed in source.
+    patterns:
+      - pattern-regex: \bgh[pousr]_[A-Za-z0-9]{36,}\b
+    metadata:
+      vibeguard:
+        rule_id: SG-SECRET-GITHUB
+        title: Hardcoded GitHub token
+        severity: critical
+        category: Exposed secret
+        cwe: CWE-798
+        owasp: A07:2021
+        explanation: >-
+          A GitHub token is embedded in source. It can read or modify repositories depending
+          on its scopes.
+        remediation: >-
+          Revoke the token on GitHub, rotate it, and store the replacement in a secrets
+          manager or server-only environment variable.
+
+  - id: vibeguard-secret-slack-token
+    languages: [generic]
+    severity: ERROR
+    message: Slack token committed in source.
+    patterns:
+      - pattern-regex: \bxox[baprs]-[0-9A-Za-z-]{10,}
+    metadata:
+      vibeguard:
+        rule_id: SG-SECRET-SLACK
+        title: Hardcoded Slack token
+        severity: critical
+        category: Exposed secret
+        cwe: CWE-798
+        owasp: A07:2021
+        explanation: >-
+          A Slack token is committed. It can read messages or post as your app.
+        remediation: >-
+          Revoke the token in the Slack admin console and load the replacement from a
+          server-side secret store.
+
+  - id: vibeguard-secret-google-api-key
+    languages: [generic]
+    severity: ERROR
+    message: Google API key committed in source.
+    patterns:
+      - pattern-regex: \bAIza[0-9A-Za-z_\-]{35}\b
+    metadata:
+      vibeguard:
+        rule_id: SG-SECRET-GOOGLE
+        title: Hardcoded Google API key
+        severity: critical
+        category: Exposed secret
+        cwe: CWE-798
+        owasp: A07:2021
+        explanation: >-
+          A Google API key is embedded in source. Depending on its restrictions it can be
+          used to bill or query Google services.
+        remediation: >-
+          Restrict or delete the key in Google Cloud Console, rotate it, and keep it in a
+          server-only environment variable.
+
+  - id: vibeguard-secret-aws-access-key
+    languages: [generic]
+    severity: ERROR
+    message: AWS access key committed in source.
+    patterns:
+      - pattern-regex: \bAKIA[0-9A-Z]{16}\b
+    metadata:
+      vibeguard:
+        rule_id: SG-SECRET-AWS
+        title: Hardcoded AWS access key
+        severity: critical
+        category: Exposed secret
+        cwe: CWE-798
+        owasp: A07:2021
+        explanation: >-
+          An AWS access key ID is embedded in source. Paired with a secret key it grants
+          access to your cloud account.
+        remediation: >-
+          Deactivate the key in IAM, rotate credentials, and use an IAM role or environment
+          variable instead.
