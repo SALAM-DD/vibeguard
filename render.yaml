@@ -10,7 +10,7 @@ services:
       - key: VIBEGUARD_DB
         value: /data/vibeguard.db
       - key: FRONTEND_ORIGINS
-        sync: false
+        value: https://vibeguard-sandy.vercel.app,http://localhost:3000,http://127.0.0.1:3000
       - key: SCANNER_ALLOW_PRIVATE_TARGETS
         value: "0"
       - key: VIBEGUARD_FREE_SCANS_PER_DAY
